@@ -7,45 +7,18 @@ function n(n) {
 //#region src/KeywordsPanel.tsx
 var r = "safelight-keywords", i = {
 	empty: `${r}-empty`,
-	emptyText: `${r}-empty-text`,
 	root: r,
-	search: `${r}-search`,
 	list: `${r}-list`,
-	item: `${r}-item`,
-	itemActive: `${r}-item-active`,
-	name: `${r}-name`,
-	count: `${r}-count`,
 	selection: `${r}-selection`,
-	chips: `${r}-chips`,
-	chip: `${r}-chip`,
-	chipRemove: `${r}-chip-remove`,
-	clear: `${r}-clear`
+	chips: `${r}-chips`
 };
-function a(e) {
-	let t = `color-mix(in oklab, ${e.accent} 20%, transparent)`;
+function a() {
 	return `
 :where(.${i.empty}) { padding: 0.75rem; }
-:where(.${i.emptyText}) { font-size: 11px; color: ${e.textMuted}; }
 :where(.${i.root}) { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; }
-:where(.${i.search}) { width: 100%; border-radius: 0.25rem; background-color: ${e.surface2}; padding: 0.25rem 0.5rem; font-size: 11px; color: ${e.textPrimary}; outline-style: none; }
-:where(.${i.search})::placeholder { color: ${e.textMuted}; }
-:where(.${i.search}:focus) { box-shadow: 0 0 0 1px ${e.accent}; }
 :where(.${i.list}) { max-height: 16rem; overflow-y: auto; }
-:where(.${i.list} > :not(:last-child)) { margin-block-start: 0; margin-block-end: 0.125rem; }
-:where(.${i.item}) { display: flex; width: 100%; align-items: center; justify-content: space-between; border-radius: 0.25rem; padding: 0.25rem 0.5rem; font-size: 11px; color: ${e.textSecondary}; }
-:where(.${i.itemActive}) { background-color: ${t}; color: ${e.textPrimary}; }
-@media (hover: hover) { :where(.${i.item}:not(.${i.itemActive}):hover) { background-color: ${e.surface2}; color: ${e.textPrimary}; } }
-:where(.${i.name}) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:where(.${i.count}) { margin-left: 0.5rem; flex-shrink: 0; color: ${e.textMuted}; }
-:where(.${i.selection} > :not(:last-child)) { margin-block-start: 0; margin-block-end: 0.375rem; }
+:where(.${i.selection}) { display: flex; flex-direction: column; gap: 0.375rem; }
 :where(.${i.chips}) { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-:where(.${i.chip}) { display: inline-flex; align-items: center; gap: 0.125rem; border-radius: 0.25rem; background-color: ${t}; padding: 0.125rem 0.375rem; font-size: 10px; color: ${e.textPrimary}; }
-:where(.${i.chipRemove}) { margin-left: 0.125rem; color: ${e.textMuted}; }
-@media (hover: hover) { :where(.${i.chipRemove}:hover) { color: ${e.textPrimary}; } }
-:where(.${i.clear}) { width: 100%; border-radius: 0.25rem; background-color: ${e.surface2}; padding: 0.25rem 0.5rem; font-size: 11px; color: ${e.textSecondary}; }
-@media (hover: hover) { :where(.${i.clear}:hover) { background-color: ${e.surface3}; color: ${e.textPrimary}; } }
-html.sl-larger-text :is(.${i.emptyText}, .${i.search}, .${i.item}, .${i.clear}) { font-size: 13px !important; line-height: 1.45 !important; }
-html.sl-larger-text .${i.chip} { font-size: 12px !important; }
 `;
 }
 function o() {
@@ -59,26 +32,30 @@ function o() {
 	}, [c, o]), u = e.useMemo(() => new Set(r.keywords), [r.keywords]), d = (e) => {
 		u.has(e) ? a({ keywords: r.keywords.filter((t) => t !== e) }) : a({ keywords: [...r.keywords, e] });
 	};
-	return c.length === 0 ? /* @__PURE__ */ e.createElement("div", { className: i.empty }, /* @__PURE__ */ e.createElement("p", { className: i.emptyText }, "No keywords yet. Add keywords to photos in the Info panel.")) : /* @__PURE__ */ e.createElement("div", { className: i.root }, /* @__PURE__ */ e.createElement("input", {
+	return c.length === 0 ? /* @__PURE__ */ e.createElement("div", { className: i.empty }, /* @__PURE__ */ e.createElement(t.ui.Text, {
+		tone: "muted",
+		title: "Add keywords to photos in the Info panel"
+	}, "No keywords yet.")) : /* @__PURE__ */ e.createElement("div", { className: i.root }, /* @__PURE__ */ e.createElement(t.ui.TextInput, {
 		value: o,
-		onChange: (e) => s(e.target.value),
+		onChange: s,
 		placeholder: "Search keywords…",
-		"aria-label": "Search keywords",
-		className: i.search
-	}), /* @__PURE__ */ e.createElement("div", { className: i.list }, l.map(([t, n]) => /* @__PURE__ */ e.createElement("button", {
-		key: t,
-		onClick: () => d(t),
-		className: u.has(t) ? `${i.item} ${i.itemActive}` : i.item
-	}, /* @__PURE__ */ e.createElement("span", { className: i.name }, t), /* @__PURE__ */ e.createElement("span", { className: i.count }, n)))), r.keywords.length > 0 && /* @__PURE__ */ e.createElement("div", { className: i.selection }, /* @__PURE__ */ e.createElement("div", { className: i.chips }, r.keywords.map((t) => /* @__PURE__ */ e.createElement("span", {
-		key: t,
-		className: i.chip
-	}, t, /* @__PURE__ */ e.createElement("button", {
-		onClick: () => d(t),
-		className: i.chipRemove,
-		"aria-label": `Remove ${t} from keyword filter`
-	}, /* @__PURE__ */ e.createElement("span", { "aria-hidden": "true" }, "×"))))), /* @__PURE__ */ e.createElement("button", {
-		onClick: () => a({ keywords: [] }),
-		className: i.clear
+		"aria-label": "Search keywords"
+	}), /* @__PURE__ */ e.createElement("div", { className: i.list }, l.length === 0 ? /* @__PURE__ */ e.createElement(t.ui.Text, { tone: "muted" }, "No matching keywords.") : /* @__PURE__ */ e.createElement(t.ui.List, { ariaLabel: "Keywords" }, l.map(([n, r]) => /* @__PURE__ */ e.createElement(t.ui.ListRow, {
+		key: n,
+		label: n,
+		title: n,
+		detail: r,
+		selected: u.has(n),
+		onClick: () => d(n)
+	})))), r.keywords.length > 0 && /* @__PURE__ */ e.createElement("div", { className: i.selection }, /* @__PURE__ */ e.createElement("div", { className: i.chips }, r.keywords.map((n) => /* @__PURE__ */ e.createElement(t.ui.Badge, {
+		key: n,
+		tone: "accent",
+		onRemove: () => d(n),
+		removeLabel: `Remove ${n} from keyword filter`
+	}, n))), /* @__PURE__ */ e.createElement(t.ui.Button, {
+		size: "sm",
+		full: !0,
+		onClick: () => a({ keywords: [] })
 	}, "Clear keyword filter")));
 }
 //#endregion
@@ -87,7 +64,7 @@ var s = "core.keywords", c = "safelight.keywords.styles";
 function l(e) {
 	n(e), e.registerStylesheet({
 		id: c,
-		css: a(e.ui.tokens)
+		css: a()
 	}), e.registerPanel({
 		id: s,
 		title: "Keywords",

@@ -19,24 +19,32 @@ function mount(setup: { photos?: string[][]; filter?: Partial<FullFilter> } = {}
   return rig;
 }
 
-const EMPTY = "No keywords yet. Add keywords to photos in the Info panel.";
+const EMPTY = "No keywords yet.";
+const NO_MATCH = "No matching keywords.";
 const LIBRARY = [["beach", "sunset"], ["beach", "family"], ["Beach Hut", "beach"], ["sunset"]];
 
-const items = () => [...document.querySelectorAll<HTMLButtonElement>(`.${CLASSES.list} > button`)];
-const rows = () => items().map((b) => [b.querySelector(`.${CLASSES.name}`)?.textContent, b.querySelector(`.${CLASSES.count}`)?.textContent]);
-const item = (keyword: string) => {
-  const found = items().find((b) => b.querySelector(`.${CLASSES.name}`)?.textContent === keyword);
+const listRows = () => [...document.querySelectorAll<HTMLLIElement>(`.${CLASSES.list} > ol[data-kit="List"] > li[data-kit="ListRow"]`)];
+const part = (el: Element, name: string) => el.querySelector(`[data-part="${name}"]`)?.textContent;
+const rows = () => listRows().map((li) => [part(li, "label"), part(li, "detail")]);
+const row = (keyword: string) => {
+  const found = listRows().find((li) => part(li, "label") === keyword);
   if (!found) throw new Error(`no keyword row "${keyword}"`);
   return found;
 };
-const chips = () => [...document.querySelectorAll(`.${CLASSES.chip}`)].map((c) => c.firstChild?.textContent);
+const item = (keyword: string) => row(keyword).querySelector("button") as HTMLButtonElement;
+const selected = () => listRows().filter((li) => li.dataset.selected === "true").map((li) => part(li, "label"));
+const chipEls = () => [...document.querySelectorAll<HTMLElement>(`.${CLASSES.chips} > [data-kit="Badge"]`)];
+const chips = () => chipEls().map((c) => part(c, "label"));
 const search = () => screen.getByLabelText<HTMLInputElement>("Search keywords");
 const keywordsFilter = (rig: Rig) => rig.ui.getState().filter.keywords;
 
 describe("KeywordsPanel", () => {
-  it("shows core's empty message when no photo has a keyword", () => {
+  it("shows the empty message in the kit's small muted text when no photo has a keyword, with where to add them as its tooltip", () => {
     mount({ photos: [[], []] });
-    expect(document.querySelector(`.${CLASSES.empty} > p.${CLASSES.emptyText}`)?.textContent).toBe(EMPTY);
+    const message = document.querySelector<HTMLElement>(`.${CLASSES.empty} > [data-kit="Text"]`);
+    expect(message?.textContent).toBe(EMPTY);
+    expect(message?.title).toBe("Add keywords to photos in the Info panel");
+    expect({ ...message?.dataset }).toEqual({ kit: "Text", tone: "muted", size: "sm" });
     expect(screen.queryByLabelText("Search keywords")).toBeNull();
   });
 
@@ -55,12 +63,14 @@ describe("KeywordsPanel", () => {
     ]);
   });
 
-  it("renders the search box with core's placeholder and each keyword as a button", () => {
+  it("renders the search box as the kit's TextInput with core's placeholder, and the keywords as the kit's List of ListRows", () => {
     mount({ photos: LIBRARY });
     expect(search().placeholder).toBe("Search keywords…");
-    expect(search().className).toBe(CLASSES.search);
-    expect(document.querySelector(`.${CLASSES.root} > .${CLASSES.list}`)).not.toBeNull();
-    expect(items().every((b) => b.className === CLASSES.item)).toBe(true);
+    expect(search().dataset.kit).toBe("TextInput");
+    expect(search().className).toBe("");
+    expect(document.querySelector(`.${CLASSES.root} > .${CLASSES.list} > ol[data-kit="List"]`)?.getAttribute("aria-label")).toBe("Keywords");
+    expect(listRows()).toHaveLength(4);
+    expect(selected()).toEqual([]);
   });
 
   it("narrows the list to keywords containing the search, ignoring case and outer spaces", () => {
@@ -77,6 +87,25 @@ describe("KeywordsPanel", () => {
     expect(rows()).toHaveLength(4);
   });
 
+  it("says no keyword matches, in the kit's small muted text, when the search hides every keyword", () => {
+    mount({ photos: LIBRARY });
+    fireEvent.change(search(), { target: { value: "zzz" } });
+    const message = document.querySelector<HTMLElement>(`.${CLASSES.list} > [data-kit="Text"]`);
+    expect(message?.textContent).toBe(NO_MATCH);
+    expect({ ...message?.dataset }).toEqual({ kit: "Text", tone: "muted", size: "sm" });
+    expect(document.querySelector('ol[data-kit="List"]')).toBeNull();
+    fireEvent.change(search(), { target: { value: "sun" } });
+    expect(screen.queryByText(NO_MATCH)).toBeNull();
+    expect(rows()).toEqual([["sunset", "2"]]);
+  });
+
+  it("gives each keyword row its full keyword as a tooltip, so a keyword cut short by the panel can still be read", () => {
+    const long = "a-very-long-keyword-for-clipping-in-a-narrow-panel";
+    mount({ photos: [[long], ["beach"]] });
+    expect(item(long).title).toBe(long);
+    expect(item("beach").title).toBe("beach");
+  });
+
   it("adds a clicked keyword to the filter, after any already there, and leaves the other filter fields", () => {
     const rig = mount({ photos: LIBRARY, filter: { rating: 3, flag: "pick" } });
     fireEvent.click(item("sunset"));
@@ -88,18 +117,20 @@ describe("KeywordsPanel", () => {
   it("marks selected keywords and drops one when it is clicked again", () => {
     const rig = mount({ photos: LIBRARY });
     fireEvent.click(item("beach"));
-    expect(item("beach").className).toBe(`${CLASSES.item} ${CLASSES.itemActive}`);
-    expect(item("sunset").className).toBe(CLASSES.item);
+    expect(selected()).toEqual(["beach"]);
     fireEvent.click(item("sunset"));
     fireEvent.click(item("beach"));
     expect(keywordsFilter(rig)).toEqual(["sunset"]);
-    expect(item("beach").className).toBe(CLASSES.item);
+    expect(selected()).toEqual(["sunset"]);
   });
 
-  it("shows a chip per selected keyword, in filter order, with Clear, only while some are selected", () => {
+  it("shows an accent kit chip per selected keyword, in filter order, with a full-width small kit Clear button, only while some are selected", () => {
     mount({ photos: LIBRARY, filter: { keywords: ["family", "beach"] } });
     expect(chips()).toEqual(["family", "beach"]);
-    expect(screen.getByText("Clear keyword filter")).toBeTruthy();
+    expect(chipEls().every((c) => c.dataset.tone === "accent")).toBe(true);
+    const clear = screen.getByText<HTMLButtonElement>("Clear keyword filter");
+    expect({ ...clear.dataset }).toEqual({ kit: "Button", variant: "secondary", size: "sm", active: "false", full: "true" });
+    expect(clear.className).toBe("");
     cleanup();
     mount({ photos: LIBRARY });
     expect(document.querySelector(`.${CLASSES.selection}`)).toBeNull();
@@ -109,8 +140,7 @@ describe("KeywordsPanel", () => {
   it("drops a keyword from its chip's × button", () => {
     const rig = mount({ photos: LIBRARY, filter: { keywords: ["family", "beach"] } });
     const remove = screen.getByLabelText<HTMLButtonElement>("Remove family from keyword filter");
-    expect(remove.className).toBe(CLASSES.chipRemove);
-    expect(remove.querySelector('span[aria-hidden="true"]')?.textContent).toBe("×");
+    expect(remove.closest('[data-kit="Badge"]')).toBe(chipEls()[0]);
     fireEvent.click(remove);
     expect(keywordsFilter(rig)).toEqual(["beach"]);
     expect(chips()).toEqual(["beach"]);
@@ -129,7 +159,7 @@ describe("KeywordsPanel", () => {
     expect(rig.patches).toEqual([{ keywords: [] }]);
     expect(rig.ui.getState().filter).toEqual({ ...NO_FILTER, label: "red" });
     expect(chips()).toEqual([]);
-    expect(items().every((b) => b.className === CLASSES.item)).toBe(true);
+    expect(selected()).toEqual([]);
   });
 
   it("follows photos and keywords changing in the catalogue", () => {
@@ -147,6 +177,6 @@ describe("KeywordsPanel", () => {
     const rig = mount({ photos: LIBRARY, filter: { keywords: ["beach"] } });
     act(() => rig.ui.setState({ filter: NO_FILTER }));
     expect(chips()).toEqual([]);
-    expect(item("beach").className).toBe(CLASSES.item);
+    expect(selected()).toEqual([]);
   });
 });

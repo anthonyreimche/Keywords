@@ -16,7 +16,7 @@ export const STYLESHEET_ID = "safelight.keywords.styles";
 
 export function activate(host: SafelightAPI): void {
   initRuntime(host);
-  host.registerStylesheet({ id: STYLESHEET_ID, css: keywordsCss(host.ui.tokens) });
+  host.registerStylesheet({ id: STYLESHEET_ID, css: keywordsCss() });
   host.registerPanel({
     id: PANEL_ID,
     title: "Keywords",

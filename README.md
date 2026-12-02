@@ -28,8 +28,9 @@ npm run check    # all three, in that order
 ```
 
 Safelight hands the extension its own React through `api.react`, so the
-bundle never includes React. `src/safelight.d.ts` mirrors the part of the
-app's extension API the extension uses.
+bundle never includes React. `src/safelight.d.ts` is a copy of Safelight's
+generated extension API types. The panel draws its text, rows and chips with
+core's kit, so it needs Safelight 3.2.9 or later.
 
 ## Licence
 

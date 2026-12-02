@@ -1,6 +1,6 @@
 // What activate() registers: the Keywords panel under core's old panel id,
 // title and dock spot (so saved layouts keep it), and the stylesheet that
-// gives it core's look.
+// lays it out.
 
 import { describe, expect, it } from "vitest";
 import { CLASSES, KeywordsPanel } from "../src/KeywordsPanel";
@@ -21,41 +21,28 @@ describe("activate", () => {
     expect(PANEL_ID).toBe("core.keywords");
   });
 
-  it("registers one stylesheet for the panel's classes, coloured from the theme tokens", () => {
+  it("registers one stylesheet for the panel's own layout classes, leaving the field, rows, chips, text and Clear button to core's kit", () => {
     const rig = fakeApi();
     activate(rig.api);
     expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
     const css = rig.stylesheets[0].css;
     for (const cls of Object.values(CLASSES)) expect(css).toContain(`.${cls}`);
-    expect(css).toContain(`:where(.${CLASSES.search}) { width: 100%; border-radius: 0.25rem; background-color: var(--color-surface-2);`);
-    expect(css).toContain(`:where(.${CLASSES.search})::placeholder { color: var(--color-text-muted); }`);
-    expect(css).toContain(`:where(.${CLASSES.search}:focus) { box-shadow: 0 0 0 1px var(--color-accent); }`);
-    expect(css).toContain(
-      `:where(.${CLASSES.itemActive}) { background-color: color-mix(in oklab, var(--color-accent) 20%, transparent); color: var(--color-text-primary); }`,
-    );
-    expect(css).toContain(
-      `@media (hover: hover) { :where(.${CLASSES.item}:not(.${CLASSES.itemActive}):hover) { background-color: var(--color-surface-2); color: var(--color-text-primary); } }`,
-    );
-    expect(css).toContain(
-      `@media (hover: hover) { :where(.${CLASSES.clear}:hover) { background-color: var(--color-surface-3); color: var(--color-text-primary); } }`,
-    );
+    expect(css).toContain(`:where(.${CLASSES.list}) { max-height: 16rem; overflow-y: auto; }`);
+    expect(css).not.toMatch(/input|button|-search|-clear|-item|-chip\b|color-mix/);
   });
 
-  it("repeats core's Larger text sizes: 11 px text to 13 px, the 10 px chips to 12 px", () => {
+  it("sets no type size or colour of its own, so core's Larger text and theme reach every word", () => {
     const rig = fakeApi();
     activate(rig.api);
     const css = rig.stylesheets[0].css;
-    expect(css).toContain(
-      `html.sl-larger-text :is(.${CLASSES.emptyText}, .${CLASSES.search}, .${CLASSES.item}, .${CLASSES.clear}) { font-size: 13px !important; line-height: 1.45 !important; }`,
-    );
-    expect(css).toContain(`html.sl-larger-text .${CLASSES.chip} { font-size: 12px !important; }`);
+    expect(css).not.toMatch(/font-size|line-height|sl-larger-text|color|background/);
   });
 
-  it("keeps every rule at zero specificity, below any stylesheet that restyles buttons or inputs", () => {
+  it("keeps every rule at zero specificity, below any stylesheet that restyles buttons", () => {
     const rig = fakeApi();
     activate(rig.api);
     const rules = rig.stylesheets[0].css.split("\n").filter((line) => line.includes("{"));
-    const plain = rules.filter((line) => !line.includes(":where(") && !line.startsWith("html.sl-larger-text"));
+    const plain = rules.filter((line) => !line.includes(":where("));
     expect(plain).toEqual([]);
   });
 });

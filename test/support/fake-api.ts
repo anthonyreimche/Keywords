@@ -2,40 +2,116 @@
 // the project's photos; the UI store holds the Library filter with core's
 // rating, flag and label fields beside the keywords, and merges setFilter
 // patches the way core's does. Every setFilter patch is recorded, and so is
-// every registration.
+// every registration. Each kit control renders a plain element carrying the
+// props it was given as data-kit attributes, so tests can see which kit
+// control drew what.
 
 import * as React from "react";
-import { create } from "zustand";
+import { create, type StoreApi as ZustandStore, type UseBoundStore } from "zustand";
 import type {
-  CatalogStoreState,
+  BadgeProps,
+  ButtonProps,
   LibraryFilter,
+  ListProps,
+  ListRowProps,
   PanelContribution,
   SafelightAPI,
-  StoreApi,
   StylesheetContribution,
-  UIStoreState,
-  UiTokens,
+  TextInputProps,
+  TextProps,
+  UITokens,
 } from "../../src/safelight";
 
-export const TOKENS: UiTokens = {
-  surface2: "var(--color-surface-2)",
-  surface3: "var(--color-surface-3)",
-  textPrimary: "var(--color-text-primary)",
-  textSecondary: "var(--color-text-secondary)",
-  textMuted: "var(--color-text-muted)",
-  accent: "var(--color-accent)",
-};
+type StoreApi<T> = UseBoundStore<ZustandStore<T>>;
+type Tokens = Pick<UITokens, "textMuted">;
 
-/** Core's whole filter. The store holds all of it, so tests can see setFilter
- *  leave the fields this extension never touches. */
-export interface FullFilter extends LibraryFilter {
-  rating: number;
-  ratingOp: "lt" | "lte" | "gt" | "gte" | "eq" | "neq";
-  flag: "any" | "pick" | "reject";
-  label: string;
+/** A photo with only the field the extension reads. */
+export interface FakePhoto {
+  keywords: string[];
+}
+
+export interface CatalogStoreState {
+  photos: FakePhoto[];
+}
+
+/** Core's filter fields. The store holds them all, so tests can see setFilter
+ *  leave the ones this extension never touches. */
+export type FullFilter = Pick<LibraryFilter, "rating" | "ratingOp" | "flag" | "label" | "keywords">;
+
+export interface UIStoreState {
+  filter: FullFilter;
+  setFilter(patch: Partial<LibraryFilter>): void;
 }
 
 export const NO_FILTER: FullFilter = { rating: 0, ratingOp: "gte", flag: "any", label: "any", keywords: [] };
+
+export const TOKENS: Tokens = {
+  textMuted: "var(--color-text-muted)",
+};
+
+function Button({ variant = "secondary", size = "md", active = false, full = false, type = "button", ...rest }: ButtonProps) {
+  return React.createElement("button", {
+    ...rest,
+    type,
+    "data-kit": "Button",
+    "data-variant": variant,
+    "data-size": size,
+    "data-active": String(active),
+    "data-full": String(full),
+  });
+}
+
+function TextInput({ value, onChange, ...rest }: TextInputProps) {
+  return React.createElement("input", {
+    ...rest,
+    value,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
+    "data-kit": "TextInput",
+  });
+}
+
+function Text({ tone = "primary", size = "sm", title, children }: TextProps) {
+  return React.createElement("span", { "data-kit": "Text", "data-tone": tone, "data-size": size, title }, children);
+}
+
+function Badge({ children, tone, onRemove, removeLabel }: BadgeProps) {
+  return React.createElement(
+    "span",
+    { "data-kit": "Badge", "data-tone": tone },
+    React.createElement("span", { "data-part": "label" }, children),
+    onRemove && React.createElement("button", { type: "button", onClick: onRemove, "aria-label": removeLabel }, "×"),
+  );
+}
+
+function List({ children, ariaLabel }: ListProps) {
+  return React.createElement("ol", { "data-kit": "List", "aria-label": ariaLabel }, children);
+}
+
+function ListRow({ label, detail, selected = false, type = "button", ...rest }: ListRowProps) {
+  return React.createElement(
+    "li",
+    { "data-kit": "ListRow", "data-selected": String(selected) },
+    React.createElement(
+      "button",
+      { ...rest, type },
+      React.createElement("span", { "data-part": "label" }, label),
+      React.createElement("span", { "data-part": "detail" }, detail),
+    ),
+  );
+}
+
+export const KIT = { tokens: TOKENS, Button, TextInput, Text, Badge, List, ListRow };
+
+/** The members of the API the extension touches; the rest stay absent. */
+interface FakeMembers {
+  version: SafelightAPI["version"];
+  extensionId: string;
+  react: SafelightAPI["react"];
+  registerPanel: SafelightAPI["registerPanel"];
+  registerStylesheet: SafelightAPI["registerStylesheet"];
+  ui: typeof KIT;
+  stores: { useCatalogStore: StoreApi<CatalogStoreState>; useUIStore: StoreApi<UIStoreState> };
+}
 
 export interface Rig {
   api: SafelightAPI;
@@ -54,24 +130,24 @@ export function fakeApi(
   const patches: Partial<LibraryFilter>[] = [];
   const panels: PanelContribution[] = [];
   const stylesheets: StylesheetContribution[] = [];
-  const catalog: StoreApi<CatalogStoreState> = create<CatalogStoreState>()(() => ({
+  const catalog = create<CatalogStoreState>()(() => ({
     photos: photos.map((keywords) => ({ keywords })),
   }));
-  const ui: StoreApi<UIStoreState> = create<UIStoreState>()((set) => ({
+  const ui = create<UIStoreState>()((set) => ({
     filter: { ...NO_FILTER, ...filter },
     setFilter: (patch) => {
       patches.push(patch);
       set((s) => ({ filter: { ...s.filter, ...patch } }));
     },
   }));
-  const api: SafelightAPI = {
+  const members: FakeMembers = {
     version: 1,
     extensionId: "safelight.keywords",
     react: React,
     registerPanel: (c) => void panels.push(c),
     registerStylesheet: (c) => void stylesheets.push(c),
-    ui: { tokens: TOKENS },
+    ui: KIT,
     stores: { useCatalogStore: catalog, useUIStore: ui },
   };
-  return { api, catalog, ui, patches, panels, stylesheets };
+  return { api: members as unknown as SafelightAPI, catalog, ui, patches, panels, stylesheets };
 }
