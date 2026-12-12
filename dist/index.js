@@ -22,41 +22,41 @@ function a() {
 `;
 }
 function o() {
-	let n = t.stores.useCatalogStore((e) => e.photos), r = t.stores.useUIStore((e) => e.filter), a = t.stores.useUIStore((e) => e.setFilter), [o, s] = e.useState(""), c = e.useMemo(() => {
+	let n = t.stores.useCatalogStore((e) => e.photos), r = t.stores.useUIStore((e) => e.filter), a = t.stores.useUIStore((e) => e.setFilter), [o, s] = e.useState(""), c = t.i18n.useT(), l = e.useMemo(() => {
 		let e = /* @__PURE__ */ new Map();
 		for (let t of n) for (let n of t.keywords) e.set(n, (e.get(n) ?? 0) + 1);
 		return [...e.entries()].sort((e, t) => t[1] - e[1]);
-	}, [n]), l = e.useMemo(() => {
+	}, [n]), u = e.useMemo(() => {
 		let e = o.trim().toLowerCase();
-		return e ? c.filter(([t]) => t.toLowerCase().includes(e)) : c;
-	}, [c, o]), u = e.useMemo(() => new Set(r.keywords), [r.keywords]), d = (e) => {
-		u.has(e) ? a({ keywords: r.keywords.filter((t) => t !== e) }) : a({ keywords: [...r.keywords, e] });
+		return e ? l.filter(([t]) => t.toLowerCase().includes(e)) : l;
+	}, [l, o]), d = e.useMemo(() => new Set(r.keywords), [r.keywords]), f = (e) => {
+		d.has(e) ? a({ keywords: r.keywords.filter((t) => t !== e) }) : a({ keywords: [...r.keywords, e] });
 	};
-	return c.length === 0 ? /* @__PURE__ */ e.createElement("div", { className: i.empty }, /* @__PURE__ */ e.createElement(t.ui.Text, {
+	return l.length === 0 ? /* @__PURE__ */ e.createElement("div", { className: i.empty }, /* @__PURE__ */ e.createElement(t.ui.Text, {
 		tone: "muted",
-		title: "Add keywords to photos in the Info panel"
-	}, "No keywords yet.")) : /* @__PURE__ */ e.createElement("div", { className: i.root }, /* @__PURE__ */ e.createElement(t.ui.TextInput, {
+		title: c("Add keywords to photos in the Info panel")
+	}, c("No keywords yet."))) : /* @__PURE__ */ e.createElement("div", { className: i.root }, /* @__PURE__ */ e.createElement(t.ui.TextInput, {
 		value: o,
 		onChange: s,
-		placeholder: "Search keywords…",
-		"aria-label": "Search keywords"
-	}), /* @__PURE__ */ e.createElement("div", { className: i.list }, l.length === 0 ? /* @__PURE__ */ e.createElement(t.ui.Text, { tone: "muted" }, "No matching keywords.") : /* @__PURE__ */ e.createElement(t.ui.List, { ariaLabel: "Keywords" }, l.map(([n, r]) => /* @__PURE__ */ e.createElement(t.ui.ListRow, {
+		placeholder: c("Search keywords…"),
+		"aria-label": c("Search keywords")
+	}), /* @__PURE__ */ e.createElement("div", { className: i.list }, u.length === 0 ? /* @__PURE__ */ e.createElement(t.ui.Text, { tone: "muted" }, c("No matching keywords.")) : /* @__PURE__ */ e.createElement(t.ui.List, { ariaLabel: c("Keywords") }, u.map(([n, r]) => /* @__PURE__ */ e.createElement(t.ui.ListRow, {
 		key: n,
 		label: n,
 		title: n,
 		detail: r,
-		selected: u.has(n),
-		onClick: () => d(n)
+		selected: d.has(n),
+		onClick: () => f(n)
 	})))), r.keywords.length > 0 && /* @__PURE__ */ e.createElement("div", { className: i.selection }, /* @__PURE__ */ e.createElement("div", { className: i.chips }, r.keywords.map((n) => /* @__PURE__ */ e.createElement(t.ui.Badge, {
 		key: n,
 		tone: "accent",
-		onRemove: () => d(n),
-		removeLabel: `Remove ${n} from keyword filter`
+		onRemove: () => f(n),
+		removeLabel: c("Remove {keyword} from keyword filter", { keyword: n })
 	}, n))), /* @__PURE__ */ e.createElement(t.ui.Button, {
 		size: "sm",
 		full: !0,
 		onClick: () => a({ keywords: [] })
-	}, "Clear keyword filter")));
+	}, c("Clear keyword filter"))));
 }
 //#endregion
 //#region src/index.tsx

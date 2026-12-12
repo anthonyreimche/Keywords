@@ -17,6 +17,10 @@ panel says so.
 Until Safelight 3.2.0 this panel was built in. It keeps the built-in panel's
 id (`core.keywords`), so layouts saved before then keep it where it was.
 
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Keywords themselves show as they were written.
+
 ## Development
 
 ```bash
@@ -30,7 +34,7 @@ npm run check    # all three, in that order
 Safelight hands the extension its own React through `api.react`, so the
 bundle never includes React. `src/safelight.d.ts` is a copy of Safelight's
 generated extension API types. The panel draws its text, rows and chips with
-core's kit, so it needs Safelight 3.2.9 or later.
+core's kit and its text through `api.i18n`, so it needs Safelight 3.2.11 or later.
 
 ## Licence
 

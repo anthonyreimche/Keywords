@@ -40,6 +40,7 @@ export function KeywordsPanel() {
   const filter = api.stores.useUIStore((s) => s.filter);
   const setFilter = api.stores.useUIStore((s) => s.setFilter);
   const [search, setSearch] = React.useState("");
+  const t = api.i18n.useT();
 
   const keywordCounts = React.useMemo(() => {
     const counts = new Map<string, number>();
@@ -70,8 +71,8 @@ export function KeywordsPanel() {
   if (keywordCounts.length === 0) {
     return (
       <div className={C.empty}>
-        <api.ui.Text tone="muted" title="Add keywords to photos in the Info panel">
-          No keywords yet.
+        <api.ui.Text tone="muted" title={t("Add keywords to photos in the Info panel")}>
+          {t("No keywords yet.")}
         </api.ui.Text>
       </div>
     );
@@ -79,12 +80,12 @@ export function KeywordsPanel() {
 
   return (
     <div className={C.root}>
-      <api.ui.TextInput value={search} onChange={setSearch} placeholder="Search keywords…" aria-label="Search keywords" />
+      <api.ui.TextInput value={search} onChange={setSearch} placeholder={t("Search keywords…")} aria-label={t("Search keywords")} />
       <div className={C.list}>
         {filtered.length === 0 ? (
-          <api.ui.Text tone="muted">No matching keywords.</api.ui.Text>
+          <api.ui.Text tone="muted">{t("No matching keywords.")}</api.ui.Text>
         ) : (
-          <api.ui.List ariaLabel="Keywords">
+          <api.ui.List ariaLabel={t("Keywords")}>
             {filtered.map(([keyword, count]) => (
               <api.ui.ListRow
                 key={keyword}
@@ -106,14 +107,14 @@ export function KeywordsPanel() {
                 key={k}
                 tone="accent"
                 onRemove={() => toggleKeyword(k)}
-                removeLabel={`Remove ${k} from keyword filter`}
+                removeLabel={t("Remove {keyword} from keyword filter", { keyword: k })}
               >
                 {k}
               </api.ui.Badge>
             ))}
           </div>
           <api.ui.Button size="sm" full onClick={() => setFilter({ keywords: [] })}>
-            Clear keyword filter
+            {t("Clear keyword filter")}
           </api.ui.Button>
         </div>
       )}

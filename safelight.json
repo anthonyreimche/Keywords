@@ -1,7 +1,7 @@
 {
   "id": "safelight.keywords",
   "name": "Keywords",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "All keywords in the project with photo counts. Click to filter.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -10,5 +10,8 @@
   "keywords": ["keywords", "tags", "filter", "library", "metadata"],
   "repository": "anthonyreimche/Keywords",
   "worksWith": ["anthonyreimche/Library"],
-  "minAppVersion": "3.2.9"
+  "minAppVersion": "3.2.11",
+  "languages": {
+    "available": ["fr", "de", "zh-Hans", "zh-Hant"]
+  }
 }

@@ -111,6 +111,7 @@ interface FakeMembers {
   registerStylesheet: SafelightAPI["registerStylesheet"];
   ui: typeof KIT;
   stores: { useCatalogStore: StoreApi<CatalogStoreState>; useUIStore: StoreApi<UIStoreState> };
+  i18n: SafelightAPI["i18n"];
 }
 
 export interface Rig {
@@ -121,12 +122,28 @@ export interface Rig {
   patches: Partial<LibraryFilter>[];
   panels: PanelContribution[];
   stylesheets: StylesheetContribution[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 /** One photo per entry, carrying those keywords. */
 export function fakeApi(
-  { photos = [], filter = {} }: { photos?: string[][]; filter?: Partial<FullFilter> } = {},
+  {
+    photos = [],
+    filter = {},
+    language = "en",
+    messages = {},
+  }: { photos?: string[][]; filter?: Partial<FullFilter>; language?: string; messages?: Record<string, string> } = {},
 ): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const patches: Partial<LibraryFilter>[] = [];
   const panels: PanelContribution[] = [];
   const stylesheets: StylesheetContribution[] = [];
@@ -148,6 +165,13 @@ export function fakeApi(
     registerStylesheet: (c) => void stylesheets.push(c),
     ui: KIT,
     stores: { useCatalogStore: catalog, useUIStore: ui },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
   };
-  return { api: members as unknown as SafelightAPI, catalog, ui, patches, panels, stylesheets };
+  return { api: members as unknown as SafelightAPI, catalog, ui, patches, panels, stylesheets, asked };
 }

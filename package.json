@@ -1,7 +1,7 @@
 {
   "name": "safelight-keywords",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Keywords extension for Safelight: every keyword in the project with photo counts; click one to filter the grid.",
   "type": "module",
   "scripts": {
